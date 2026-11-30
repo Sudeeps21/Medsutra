@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-size: 18px;
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  button,
+  [role='button'],
+  select,
+  input,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+}

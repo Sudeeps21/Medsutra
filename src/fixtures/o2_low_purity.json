@@ -1,0 +1,110 @@
+{
+  "id": "ft_oc10lpm_low_purity",
+  "device_id": "OC-10LPM",
+  "device_name": "10 LPM Oxygen Concentrator",
+  "symptom_ids": ["sym_low_purity"],
+  "synonyms": [
+    "laal batti",
+    "red light",
+    "low purity",
+    "oxygen kam",
+    "eriyudhu",
+    "72%",
+    "purity alarm"
+  ],
+  "root": "sym_low_purity",
+  "status": "verified",
+  "updated_at": "2026-11-27T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "sym_low_purity",
+      "type": "Symptom",
+      "canonical_prompt": "Red low-purity light blinks after about 15 minutes of running",
+      "i18n": {
+        "en": "Red low-purity light blinks after about 15 minutes of running",
+        "hi": "लगभग 15 मिनट चलने के बाद लाल लो-प्योरिटी लाइट चमकती है",
+        "ta": "சுமார் 15 நிமிடங்கள் ஓடிய பிறகு சிவப்பு குறைந்த தூய்மை விளக்கு எரிகிறது"
+      },
+      "next": "safe_unplug",
+      "status": "verified"
+    },
+    {
+      "id": "safe_unplug",
+      "type": "SafetyLockout",
+      "canonical_prompt": "Stop. Unplug mains power before touching the rear panel.",
+      "i18n": {
+        "en": "Stop. Unplug mains power before touching the rear panel.",
+        "hi": "रुकें। पीछे के पैनल को छूने से पहले मेन पावर प्लग निकालें।",
+        "ta": "நிறுத்துங்கள். பின்புற பேனலைத் தொடும் முன் மெயின் பவர் பிளக்கை எடுக்கவும்."
+      },
+      "next": "chk_filter",
+      "status": "verified"
+    },
+    {
+      "id": "chk_filter",
+      "type": "Check",
+      "canonical_prompt": "Is the rear foam filter clogged with dust?",
+      "i18n": {
+        "en": "Is the rear foam filter clogged with dust?",
+        "hi": "क्या पीछे का फोम फिल्टर धूल से जाम है?",
+        "ta": "பின்புற ஃபோம் ஃபில்டரில் தூசி அடைந்துள்ளதா?"
+      },
+      "yes_next": "act_wash",
+      "no_next": "chk_psi",
+      "status": "verified"
+    },
+    {
+      "id": "act_wash",
+      "type": "Action",
+      "canonical_prompt": "Wash the filter in water, dry it fully, refit it, restart the machine. Recheck purity after 15 minutes.",
+      "i18n": {
+        "en": "Wash the filter in water, dry it fully, refit it, restart the machine. Recheck purity after 15 minutes.",
+        "hi": "फिल्टर को पानी से धोएं, पूरी तरह सुखाएं, वापस लगाएं और मशीन फिर से चालू करें। 15 मिनट बाद प्योरिटी दोबारा जांचें।",
+        "ta": "ஃபில்டரைத் தண்ணீரில் கழுவி, நன்கு உலர்த்தி, மீண்டும் பொருத்தி இயந்திரத்தை இயக்கவும். 15 நிமிடங்களுக்குப் பிறகு தூய்மையை மீண்டும் சரிபார்க்கவும்."
+      },
+      "status": "verified"
+    },
+    {
+      "id": "chk_psi",
+      "type": "Check",
+      "canonical_prompt": "Is the regulator gauge reading below 20 PSI?",
+      "i18n": {
+        "en": "Is the regulator gauge reading below 20 PSI?",
+        "hi": "क्या रेगुलेटर गेज 20 PSI से नीचे दिखा रहा है?",
+        "ta": "ரெகுலேட்டர் அளவி 20 PSI க்குக் கீழே காட்டுகிறதா?"
+      },
+      "threshold": {
+        "value": 20,
+        "unit": "PSI",
+        "op": "<"
+      },
+      "yes_next": "esc_cupseal",
+      "no_next": "esc_sievebed",
+      "status": "verified"
+    },
+    {
+      "id": "esc_cupseal",
+      "type": "Escalate",
+      "canonical_prompt": "Compressor cup seal is likely worn. Do not open internal circuitry. Escalate to BME.",
+      "i18n": {
+        "en": "Compressor cup seal is likely worn. Do not open internal circuitry. Escalate to BME.",
+        "hi": "कम्प्रेसर कप सील घिस गई हो सकती है। अंदरूनी सर्किट न खोलें। BME को एस्कलेट करें।",
+        "ta": "கம்பிரசர் கப் சீல் தேய்ந்திருக்கலாம். உள் சர்க்யூட்டைத் திறக்காதீர்கள். BME-க்கு அனுப்பவும்."
+      },
+      "suspected_part": "Compressor cup seal kit",
+      "status": "verified"
+    },
+    {
+      "id": "esc_sievebed",
+      "type": "Escalate",
+      "canonical_prompt": "Pressure is normal but purity is low: sieve bed suspected. Do not open internal circuitry. Escalate to BME.",
+      "i18n": {
+        "en": "Pressure is normal but purity is low: sieve bed suspected. Do not open internal circuitry. Escalate to BME.",
+        "hi": "प्रेशर सामान्य है लेकिन प्योरिटी कम है: सीव बेड में खराबी की आशंका है। अंदरूनी सर्किट न खोलें। BME को एस्कलेट करें।",
+        "ta": "அழுத்தம் சாதாரணமாக உள்ளது ஆனால் தூய்மை குறைவாக உள்ளது: சீவ் பெட் பழுது என சந்தேகம். உள் சர்க்யூட்டைத் திறக்காதீர்கள். BME-க்கு அனுப்பவும்."
+      },
+      "suspected_part": "Molecular sieve bed",
+      "status": "verified"
+    }
+  ]
+}
