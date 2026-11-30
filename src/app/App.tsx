@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { LangCode } from '../types';
+import type { LangChip } from '../speech/types';
 import { LangPicker } from '../voice';
 import { VoiceLab } from '../pages/VoiceLab';
 import { CaptureMode } from './capture/CaptureMode';
 import { FieldMode } from './field/FieldMode';
+import { MobileHome } from '../mobile/MobileHome';
 import {
   loadSavedLang,
   loadSavedTab,
@@ -13,9 +16,26 @@ import {
   type AppTab,
 } from './store';
 
+function chipToLangCode(chip: LangChip): LangCode {
+  switch (chip) {
+    case 'hindi':
+      return 'hi';
+    case 'tamil':
+      return 'ta';
+    case 'hinglish':
+    case 'tanglish':
+    default:
+      return 'en';
+  }
+}
+
 export function App() {
-  const [tab, setTab] = useState<AppTab>(() => loadSavedTab());
+  const [tab, setTab] = useState<AppTab>(() => {
+    if (Capacitor.isNativePlatform()) return 'mobile';
+    return loadSavedTab();
+  });
   const [lang, setLang] = useState<LangCode>(() => loadSavedLang());
+  const [incomingTranscript, setIncomingTranscript] = useState<string>('');
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
@@ -45,7 +65,34 @@ export function App() {
     window.location.reload();
   };
 
+  const handleSelectNurse = (transcript: string, chip: LangChip) => {
+    const nextLang = chipToLangCode(chip);
+    setLang(nextLang);
+    saveLang(nextLang);
+    setIncomingTranscript(transcript);
+    handleTabChange('field');
+  };
+
+  const handleSelectEngineer = (transcript: string, chip: LangChip) => {
+    const nextLang = chipToLangCode(chip);
+    setLang(nextLang);
+    saveLang(nextLang);
+    setIncomingTranscript(transcript);
+    handleTabChange('capture');
+  };
+
   const isVoiceLab = pathname === '/voice-lab';
+
+  // If on mobile home view, render the dedicated mobile layout
+  if (!isVoiceLab && tab === 'mobile') {
+    return (
+      <MobileHome
+        onSelectNurse={handleSelectNurse}
+        onSelectEngineer={handleSelectEngineer}
+        onOpenDesktopView={() => handleTabChange('field')}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden">
@@ -67,11 +114,24 @@ export function App() {
           <LangPicker value={lang} onChange={handleLangChange} />
         </div>
 
-        <nav className="max-w-2xl mx-auto mt-3 grid grid-cols-2 gap-2">
+        <nav className="max-w-2xl mx-auto mt-3 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => handleTabChange('mobile')}
+            data-testid="tab-mobile"
+            className={`min-h-[52px] rounded-xl font-bold px-3 py-2 border transition-colors ${
+              !isVoiceLab && tab === 'mobile'
+                ? 'bg-medsutra-600 text-white border-medsutra-600'
+                : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            Mobile Home
+          </button>
           <button
             type="button"
             onClick={() => handleTabChange('capture')}
-            className={`min-h-[56px] rounded-xl font-bold px-3 py-2 border transition-colors ${
+            data-testid="tab-capture"
+            className={`min-h-[52px] rounded-xl font-bold px-3 py-2 border transition-colors ${
               !isVoiceLab && tab === 'capture'
                 ? 'bg-teal-600 text-white border-teal-600'
                 : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-50'
@@ -82,7 +142,8 @@ export function App() {
           <button
             type="button"
             onClick={() => handleTabChange('field')}
-            className={`min-h-[56px] rounded-xl font-bold px-3 py-2 border transition-colors ${
+            data-testid="tab-field"
+            className={`min-h-[52px] rounded-xl font-bold px-3 py-2 border transition-colors ${
               !isVoiceLab && tab === 'field'
                 ? 'bg-teal-600 text-white border-teal-600'
                 : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-50'
@@ -97,9 +158,18 @@ export function App() {
         {isVoiceLab ? (
           <VoiceLab />
         ) : tab === 'capture' ? (
-          <CaptureMode lang={lang} />
+          <CaptureMode
+            lang={lang}
+            initialTranscript={incomingTranscript}
+            onBackToHome={() => handleTabChange('mobile')}
+          />
         ) : (
-          <FieldMode lang={lang} onLangChange={handleLangChange} />
+          <FieldMode
+            lang={lang}
+            onLangChange={handleLangChange}
+            initialTranscript={incomingTranscript}
+            onBackToHome={() => handleTabChange('mobile')}
+          />
         )}
       </main>
     </div>

@@ -128,12 +128,13 @@ export function useTickets(): Ticket[] {
   return tickets;
 }
 
-export type AppTab = 'capture' | 'field';
+export type AppTab = 'mobile' | 'capture' | 'field';
 
 export function loadSavedTab(): AppTab {
   if (!canUseStorage()) return 'field';
   const v = window.localStorage.getItem(TAB_KEY);
-  return v === 'capture' ? 'capture' : 'field';
+  if (v === 'mobile' || v === 'capture' || v === 'field') return v;
+  return 'field';
 }
 
 export function saveTab(tab: AppTab): void {

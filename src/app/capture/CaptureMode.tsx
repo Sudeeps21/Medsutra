@@ -31,12 +31,14 @@ type CapturePhase =
 
 export interface CaptureModeProps {
   lang: LangCode;
+  initialTranscript?: string;
+  onBackToHome?: () => void;
 }
 
-export function CaptureMode({ lang }: CaptureModeProps) {
+export function CaptureMode({ lang, initialTranscript = '', onBackToHome }: CaptureModeProps) {
   const [phase, setPhase] = useState<CapturePhase>('IDLE');
   const [tree, setTree] = useState<FaultTree | null>(null);
-  const [transcript, setTranscript] = useState('');
+  const [transcript, setTranscript] = useState(initialTranscript);
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [question, setQuestion] = useState('');
   const [lastCreatedIds, setLastCreatedIds] = useState<string[]>([]);
@@ -226,6 +228,15 @@ export function CaptureMode({ lang }: CaptureModeProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap bg-white border border-slate-200 rounded-xl p-3">
         <div className="flex items-center gap-2 flex-wrap">
+          {onBackToHome && (
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="min-h-[40px] px-3 py-1 rounded-xl border border-medsutra-600 bg-white text-sm font-bold text-medsutra-700 hover:bg-medsutra-50"
+            >
+              ← Home
+            </button>
+          )}
           <span
             className={`px-3 py-1 rounded-full text-[16px] font-bold ${
               isVerified

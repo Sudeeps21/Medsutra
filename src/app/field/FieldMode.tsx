@@ -281,9 +281,11 @@ function fieldReducer(state: FieldState, action: FieldAction): FieldState {
 export interface FieldModeProps {
   lang: LangCode;
   onLangChange: (lang: LangCode) => void;
+  initialTranscript?: string;
+  onBackToHome?: () => void;
 }
 
-export function FieldMode({ lang, onLangChange }: FieldModeProps) {
+export function FieldMode({ lang, onLangChange, initialTranscript, onBackToHome }: FieldModeProps) {
   const trees = useTrees();
   const tickets = useTickets();
   const [state, dispatch] = useReducer(fieldReducer, lang, getInitialState);
@@ -420,6 +422,13 @@ export function FieldMode({ lang, onLangChange }: FieldModeProps) {
     dispatch({ type: 'GOT_LISTEN', result: res, detected, gateRes });
   };
 
+  useEffect(() => {
+    if (initialTranscript && state.phase === 'IDLE') {
+      const detected = detectLangFromText(initialTranscript) || lang;
+      handleListenResult(listenTyped(initialTranscript, detected));
+    }
+  }, [initialTranscript]);
+
   const handleCheckAnswer = (answer: 'YES' | 'NO') => {
     if (!currentNode) return;
     const nextId = answer === 'YES' ? currentNode.yes_next : currentNode.no_next;
@@ -457,6 +466,15 @@ export function FieldMode({ lang, onLangChange }: FieldModeProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
+          {onBackToHome && (
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="min-h-[40px] px-3 py-1 rounded-xl border border-medsutra-600 bg-white text-sm font-bold text-medsutra-700 hover:bg-medsutra-50"
+            >
+              ← Home
+            </button>
+          )}
           {state.detectedLang && (
             <span
               className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[16px] font-semibold"
