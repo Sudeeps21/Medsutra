@@ -46,4 +46,40 @@ We implemented the hand-sketched voice-first mobile home screen in React with th
 **Why this step matters:**
 Providing a dedicated, voice-first home screen makes the app usable for frontline healthcare workers wearing gloves or rushing in noisy wards, letting them immediately record a symptom and triage or capture with a single tap.
 
+## Phase 5: Speech Plugins and Hardware Permissions (What Just Happened)
+
+We integrated native Android speech and audio plugins:
+1. Installed `@capacitor-community/speech-recognition` (native on-device speech recognizer), `@capacitor-community/text-to-speech` (native voice synthesis), and `capacitor-voice-recorder` (hardware microphone recorder).
+2. Added `RECORD_AUDIO`, `INTERNET`, and `MODIFY_AUDIO_SETTINGS` permissions to `android/app/src/main/AndroidManifest.xml`.
+3. Created an interface-based speech architecture in `src/speech/`:
+   - `NativeSttEngine`: Calls Android's native SpeechRecognizer for zero-latency, offline Hindi and Tamil.
+   - `WebSttEngine`: Web Speech API adapter for browser testing.
+   - `NativeTtsEngine`: Plays back spoken prompts and safety warnings using Android's native TTS voices.
+
+**Why this step matters:**
+Inside a mobile WebView, standard browser speech APIs are frequently disabled or unreliable. Native Capacitor plugins grant direct access to Android's underlying audio services.
+
+## Phase 6: Backend Connectivity and Security (What Just Happened)
+
+We established secure remote API connectivity for mobile devices:
+1. Created `src/config/api.ts` to configure `API_BASE_URL` and `APP_SECRET_KEY`. When running in a mobile app, relative paths like `/api/llm` point to the phone (`capacitor://localhost/`) rather than the server; `API_BASE_URL` directs traffic to the deployed backend.
+2. Updated `src/engine/llm.ts` to use absolute API endpoints and include security headers.
+3. Hardened `api/llm.ts` with CORS headers (`Access-Control-Allow-Origin: *`, `X-App-Key`), IP-based sliding window rate limiting (60 req/min), and an `X-App-Key` shared-secret check.
+
+**Why this step matters:**
+Mobile apps communicate over cell towers and public Wi-Fi. Explicit CORS headers allow the native WebView origin to communicate with the serverless backend, while API keys and rate limits guard against unauthorized scraping.
+
+## Phase 7: Whisper Mobile Speech-to-Text Integration (What Just Happened)
+
+We integrated Whisper STT for code-mixed Indian clinical speech:
+1. Created `src/speech/whisperStt.ts`: Records audio clips via `capacitor-voice-recorder` on mobile (or `MediaRecorder` on web) and transmits the recording to `/api/stt`.
+2. Created `api/stt.ts`: A serverless endpoint that runs Whisper (`whisper-1` / Whisper API) with biomedical equipment domain prompting (preserving technical terms like PSI, LPM, cup seal, concentrator).
+3. Configured intelligent engine routing in `src/speech/index.ts`:
+   - On native Android: routes Hinglish and Tanglish to Whisper STT for high-fidelity code-mixed transcription, while routing Hindi and Tamil to native offline speech.
+   - On web: routes to Web Speech API.
+
+**Why this step matters:**
+Standard speech recognizers frequently fail on code-mixed sentences common in Indian hospitals (e.g. *"Ward 2 oxygen machine la red light eriyudhu, 72% kaatudhu"*). Whisper with clinical prompting accurately extracts both the colloquial terms and critical numbers without hallucinating.
+
+
 

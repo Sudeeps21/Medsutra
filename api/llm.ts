@@ -1,11 +1,14 @@
 interface NodeRequestLike {
   method?: string;
+  headers?: Record<string, string | string[] | undefined>;
   body?: unknown;
+  socket?: { remoteAddress?: string };
   on?: (event: string, cb: (chunk?: unknown) => void) => void;
 }
 
 interface NodeResponseLike {
   status: (code: number) => NodeResponseLike;
+  setHeader: (name: string, value: string) => void;
   json: (body: unknown) => void;
 }
 
@@ -14,6 +17,28 @@ interface LLMRequestBody {
   user?: string;
   json?: boolean;
 }
+
+// In-memory rate limiter: max 60 requests per minute per client IP
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (entry.count >= 60) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-App-Key',
+};
 
 async function handleCore(body: LLMRequestBody): Promise<{ status: number; payload: unknown }> {
   const { system = '', user = '', json = false } = body;
@@ -77,26 +102,71 @@ export default async function handler(
   req: Request | NodeRequestLike,
   res?: NodeResponseLike
 ): Promise<Response | void> {
+  const expectedKey = process.env.APP_SECRET_KEY || 'medsutra-mobile-v1';
+
+  // Standard Fetch API Request (Edge / Modern Serverless)
   if (typeof Request !== 'undefined' && req instanceof Request) {
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
     if (req.method !== 'POST') {
       return new Response(JSON.stringify({ error: 'Method not allowed' }), {
         status: 405,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
       });
     }
+
+    // Check app security key if configured
+    const appKey = req.headers.get('x-app-key');
+    if (process.env.APP_SECRET_KEY && appKey !== expectedKey) {
+      return new Response(JSON.stringify({ error: 'Unauthorized: Invalid X-App-Key' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+      });
+    }
+
+    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    if (!checkRateLimit(clientIp)) {
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please wait a minute.' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+      });
+    }
+
     const body = (await req.json().catch(() => ({}))) as LLMRequestBody;
     const { status, payload } = await handleCore(body);
     return new Response(JSON.stringify(payload), {
       status,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
 
+  // Node.js Serverless Request
   const nodeReq = req as NodeRequestLike;
   if (!res) return;
 
+  Object.entries(CORS_HEADERS).forEach(([k, v]) => res.setHeader(k, v));
+
+  if (nodeReq.method === 'OPTIONS') {
+    res.status(204).json({});
+    return;
+  }
+
   if (nodeReq.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  const appKeyHeader = nodeReq.headers?.['x-app-key'];
+  const appKey = Array.isArray(appKeyHeader) ? appKeyHeader[0] : appKeyHeader;
+  if (process.env.APP_SECRET_KEY && appKey !== expectedKey) {
+    res.status(401).json({ error: 'Unauthorized: Invalid X-App-Key' });
+    return;
+  }
+
+  const ip = (nodeReq.headers?.['x-forwarded-for'] as string)?.split(',')[0] || nodeReq.socket?.remoteAddress || 'unknown';
+  if (!checkRateLimit(ip)) {
+    res.status(429).json({ error: 'Rate limit exceeded. Please wait a minute.' });
     return;
   }
 

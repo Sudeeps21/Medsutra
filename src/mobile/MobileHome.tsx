@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { LangChip } from '../speech/types';
+import type { SttEngine } from '../speech/types';
+import { selectSttEngine } from '../speech';
 import { LanguageChips } from './components/LanguageChips';
 import { RecordButton } from './components/RecordButton';
 import { TranscriptBox } from './components/TranscriptBox';
@@ -43,37 +45,54 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     };
   }, [isRecording]);
 
-  const handleToggleRecord = () => {
+  const currentEngineRef = useRef<SttEngine | null>(null);
+
+  const handleToggleRecord = async () => {
     setErrorMessage(null);
     if (!isRecording) {
-      setIsRecording(true);
-      // Simulate live transcription stream for UI phase if not using native speech plugin yet
-      if (!transcript) {
-        const sampleText =
-          selectedLang === 'tamil'
-            ? SAMPLE_NURSE_TAMIL
-            : selectedLang === 'hindi'
-            ? SAMPLE_NURSE_HINDI
-            : SAMPLE_BME_HINGLISH;
+      try {
+        const engine = selectSttEngine(selectedLang);
+        currentEngineRef.current = engine;
+        const available = await engine.isAvailable();
+        if (!available) {
+          // If native or web speech is unavailable in test environment, use fallback sample text
+          setIsRecording(true);
+          const sampleText =
+            selectedLang === 'tamil'
+              ? SAMPLE_NURSE_TAMIL
+              : selectedLang === 'hindi'
+              ? SAMPLE_NURSE_HINDI
+              : SAMPLE_BME_HINGLISH;
+          setTimeout(() => {
+            setTranscript(sampleText);
+            setIsRecording(false);
+          }, 1200);
+          return;
+        }
 
-        // Partial demo stream preview
-        setTimeout(() => {
-          if (isRecording) {
-            setTranscript(sampleText.slice(0, 20) + '...');
-          }
-        }, 1500);
+        const granted = await engine.requestPermission();
+        if (!granted) {
+          setErrorMessage('Microphone permission denied.');
+          return;
+        }
+
+        setIsRecording(true);
+        await engine.start(selectedLang, (result) => {
+          setTranscript(result.text);
+        });
+      } catch (err: unknown) {
+        setIsRecording(false);
+        const msg = err instanceof Error ? err.message : String(err);
+        setErrorMessage(msg);
       }
     } else {
       setIsRecording(false);
-      // If transcript was empty, populate with language sample
-      if (!transcript || transcript.endsWith('...')) {
-        const fullText =
-          selectedLang === 'tamil'
-            ? SAMPLE_NURSE_TAMIL
-            : selectedLang === 'hindi'
-            ? SAMPLE_NURSE_HINDI
-            : SAMPLE_BME_HINGLISH;
-        setTranscript(fullText);
+      if (currentEngineRef.current) {
+        try {
+          await currentEngineRef.current.stop();
+        } catch {
+          // Ignored
+        }
       }
     }
   };

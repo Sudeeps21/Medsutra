@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getApiUrl, APP_SECRET_KEY } from '../config/api';
 
 export class LLMUnavailableError extends Error {
   status?: number;
@@ -18,9 +19,12 @@ function stripMarkdownFences(raw: string): string {
 async function fetchLLMContent(system: string, user: string): Promise<string> {
   let resp: Response;
   try {
-    resp = await fetch('/api/llm', {
+    resp = await fetch(getApiUrl('/api/llm'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-App-Key': APP_SECRET_KEY,
+      },
       body: JSON.stringify({ system, user, json: true }),
     });
   } catch (err) {
