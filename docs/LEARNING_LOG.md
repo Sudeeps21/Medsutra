@@ -10,3 +10,15 @@ Before making any modifications or adding mobile dependencies, we verified the b
 
 **Why this step matters:**
 In software development, establishing a "green baseline" proves that the original codebase works as expected before we touch anything. If something breaks later while setting up mobile or speech plugins, we can be 100% certain the problem came from our new changes, not from pre-existing issues.
+
+## Phase 2: Add Capacitor and Generate the Android Project (What Just Happened)
+
+We integrated Capacitor into the project to allow our React web application to run as an installable Android app:
+1. We installed `@capacitor/core` (the runtime bridge connecting web JavaScript to device features), `@capacitor/cli` (the command-line tool for managing mobile builds), and `@capacitor/android` (the Android native project templates).
+2. We initialized Capacitor with `npx cap init MedSutra com.medsutra.app --web-dir=dist`, creating `capacitor.config.ts`.
+3. We rebuilt the web app into `dist/` and added the native Android platform with `npx cap add android`.
+4. We synchronized the web assets and plugins into the Android folder using `npx cap sync android`.
+
+**Why this step matters:**
+Capacitor avoids needing to rewrite our React code into native Java or Kotlin. It sets up a native Android project containing a specialized WebView that securely loads our compiled Vite bundle while giving us access to native hardware features like the microphone, storage, and speech services.
+
