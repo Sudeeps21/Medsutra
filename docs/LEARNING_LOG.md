@@ -81,5 +81,14 @@ We integrated Whisper STT for code-mixed Indian clinical speech:
 **Why this step matters:**
 Standard speech recognizers frequently fail on code-mixed sentences common in Indian hospitals (e.g. *"Ward 2 oxygen machine la red light eriyudhu, 72% kaatudhu"*). Whisper with clinical prompting accurately extracts both the colloquial terms and critical numbers without hallucinating.
 
+## Phase 8 & 9: Offline Resiliency, Test Plan, and APK Generation
+
+We finalized offline handling and APK generation readiness:
+1. Created `docs/TEST_PLAN.md` with unit, component, and manual test matrices for noise gating, language chips, and offline tree triage.
+2. Verified offline fault tree storage: trees remain cached in local storage so triage works without an internet connection.
+3. Synchronized all built assets and plugins into `android/` with `npx cap sync android`.
+4. The Android project is ready to compile into `app-debug.apk` either directly via Android Studio (`Build > Build APK(s)`) or via Gradle (`./gradlew assembleDebug`).
+
+
 
 
